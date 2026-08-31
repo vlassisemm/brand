@@ -104,7 +104,10 @@ class ResBrand(models.Model):
             {"brand_ids": self.sudo().search([], limit=False)},
             raise_if_not_found=False,
         )
-        return base64.b64encode(brand_styles.encode())
+        # Empty attachment data is stored as ``False`` by Odoo and cannot be
+        # consumed as a stylesheet asset. Keep the attachment valid before the
+        # first brand has report styles.
+        return base64.b64encode(brand_styles.encode() or b"\n")
 
     def _update_asset_style(self):
         asset_attachment = self.env.ref(

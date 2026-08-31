@@ -187,3 +187,28 @@ class TestBrandExternalReportLayout(TransactionCase):
         )
         result = wizard._get_asset_style()
         self.assertIsInstance(result, markupsafe.Markup)
+
+    def test_report_asset_bundle_compiles_brand_styles(self):
+        asset_attachment = self.env.ref(
+            "brand_external_report_layout.asset_styles_brand_report"
+        )
+        self.assertTrue(asset_attachment.raw)
+
+        bundle = self.env["ir.qweb"]._get_asset_bundle(
+            "web.report_assets_common", css=True, js=False, autoprefix=True
+        )
+        bundle.css()
+
+        self.assertFalse(bundle.css_errors)
+
+        self.brand.primary_color = DEFAULT_PRIMARY
+        bundle = self.env["ir.qweb"]._get_asset_bundle(
+            "web.report_assets_common", css=True, js=False, autoprefix=True
+        )
+        brand_asset = next(
+            asset
+            for asset in bundle.stylesheets
+            if asset.url == "brand_external_report_layout/"
+            "static/src/legacy/scss/asset_styles_brand_report.scss"
+        )
+        self.assertIn(f".o_brand_{self.brand.id}_layout", brand_asset.content)

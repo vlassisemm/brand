@@ -14,8 +14,6 @@ class MailBrandCommon(TransactionCase):
         with open(icon_path, "rb") as f:
             cls.icon_bytes = f.read()
         cls.icon_base64 = base64.b64encode(cls.icon_bytes).decode("utf-8")
-        cls.test_brand = cls.env["res.brand"].create({"name": "Test Brand"})
-
         cls.test_brand = cls.env["res.brand"].create(
             {"partner_id": cls.env["res.partner"].create({"name": "Test Brand"}).id}
         )

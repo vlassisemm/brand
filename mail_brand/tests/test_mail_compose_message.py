@@ -15,23 +15,28 @@ class TestMailComposeMessage(MailBrandCommon):
         )
 
     def test_action_send_mail_context(self):
-        recipient = self.env["res.partner"].create({"name": "Test Recipient"})
-        existing_model_id = 1
-        record = self.env["ir.model"].browse(existing_model_id)
+        action_context = {}
 
-        # Create the wizard with a brand and a recipient
+        def _action_send_mail(records, auto_commit=False):
+            action_context.update(records.env.context)
+            return self.env["mail.mail"], self.env["mail.message"]
+
+        self.patch(
+            self.registry["mail.compose.message"],
+            "_action_send_mail",
+            _action_send_mail,
+        )
+
         wizard = (
             self.env["mail.compose.message"]
             .with_context(
-                active_model="ir.model",
-                active_ids=[record.id],
-                active_id=record.id,
-                email_brand=self.test_brand.id,
+                active_model="res.partner",
+                active_ids=[self.test_contact.id],
+                active_id=self.test_contact.id,
             )
             .create(
                 {
                     "brand_id": self.test_brand.id,
-                    "partner_ids": [(6, 0, [recipient.id])],
                     "subject": "Test Subject",
                     "body": "<p>Test body</p>",
                 }
@@ -39,7 +44,7 @@ class TestMailComposeMessage(MailBrandCommon):
         )
         wizard.action_send_mail()
         self.assertEqual(
-            wizard.env.context.get("email_brand"),
+            action_context.get("email_brand"),
             self.test_brand.id,
             "Email brand should be in context",
         )

@@ -1,40 +1,46 @@
 # Copyright (C) 2022 Snakebyte
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
-import logging
-
-from odoo import api, models
-
-_logger = logging.getLogger(__name__)
+from odoo import models
 
 
 class MailThread(models.AbstractModel):
     _inherit = "mail.thread"
 
-    @api.model
-    def _notify_prepare_template_context(
-        self, message, msg_vals, model_description=False, mail_auto_delete=True
+    def _notify_by_email_prepare_rendering_context(
+        self,
+        message,
+        msg_vals=False,
+        model_description=False,
+        force_email_company=False,
+        force_email_lang=False,
+        force_record_name=False,
     ):
-        result = super()._notify_prepare_template_context(
-            message, msg_vals, model_description, mail_auto_delete
+        result = super()._notify_by_email_prepare_rendering_context(
+            message,
+            msg_vals=msg_vals,
+            model_description=model_description,
+            force_email_company=force_email_company,
+            force_email_lang=force_email_lang,
+            force_record_name=force_record_name,
         )
 
-        _logger.info(f"Context in _notify_prepare_template_context: {self.env.context}")
-        brand = False
-        # Retreive the brand when coming from mail compose wizard
+        brand = self.env["res.brand"]
         if self.env.context.get("email_brand"):
-            brand = self.env["res.brand"].browse(self.env.context["email_brand"])
-            result["company"] = brand.partner_id
-            result["website_url"] = self._format_website_url(brand.partner_id.website)
-            result["brand"] = brand
-            result["has_brand"] = 1
+            brand = (
+                self.env["res.brand"].browse(self.env.context["email_brand"]).exists()
+            )
+        elif self and "brand_id" in self._fields:
+            brand = self[:1].brand_id
 
-        # Case where the model is branded
-        if not brand and hasattr(self, "brand_id"):
-            result["company"] = self.brand_id
-            result["website_url"] = self._format_website_url(self.brand_id.website)
-            result["brand"] = self.brand_id
-            result["has_brand"] = 1
+        result.update(
+            {
+                "brand": brand,
+                "has_brand": bool(brand),
+            }
+        )
+        if brand:
+            result["website_url"] = self._format_website_url(brand.website)
         return result
 
     def _format_website_url(self, website):
